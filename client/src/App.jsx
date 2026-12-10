@@ -1,16 +1,17 @@
+import { BrowserRouter, Routes, Route } from "react-router-dom";
+import Home from "./pages/Home";
+import Dashboard from "./pages/Dashboard";
+import NotFound from "./pages/NotFound";
+
 function App() {
   return (
-    <div className="min-h-screen bg-green-50 flex flex-col items-center justify-center">
-      <h1 className="text-6xl font-bold text-green-700">EcoTrack</h1>
-
-      <p className="mt-4 text-xl text-gray-600">
-        Smart Environmental Pollution Management
-      </p>
-
-      <button className="mt-6 bg-green-600 text-white px-6 py-3 rounded-lg">
-        Get Started
-      </button>
-    </div>
+    <BrowserRouter>
+      <Routes>
+        <Route path="/" element={<Home />} />
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+    </BrowserRouter>
   );
 }
 

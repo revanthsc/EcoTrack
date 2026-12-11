@@ -1568,3 +1568,12 @@ Dissolved oxygen, BOD, total coliform and other surface-water criteria come from
 ---
 
 _End of document. Version 1.0, 10 December 2026._
+
+## Implementation Decision: API Versioning
+
+- All application API endpoints use the /api/v1 prefix.
+- The health check endpoint is GET /api/v1/health.
+- The previous /api/health endpoint is retired.
+- The frontend uses VITE_API_URL as the API base URL.
+- The health endpoint checks backend availability.
+- Database readiness will be checked separately.

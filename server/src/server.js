@@ -27,7 +27,7 @@ app.get("/", (req, res) => {
 });
 
 // Health check route
-app.get("/api/health", (req, res) => {
+app.get("/api/v1/health", (req, res) => {
   res.status(200).json({
     status: "success",
     message: "EcoTrack backend is running",

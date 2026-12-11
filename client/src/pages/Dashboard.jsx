@@ -19,9 +19,7 @@ function Dashboard() {
     <div className="min-h-screen bg-gray-50 p-10">
       <h1 className="text-4xl font-bold text-green-700">Pollution Dashboard</h1>
 
-      <p className="mt-4 text-gray-600">
-        Pollution monitoring features coming soon.
-      </p>
+      <p className="mt-4 text-gray-600">Pollution monitoring features coming soon.</p>
 
       <div className="mt-6 max-w-md rounded-xl bg-white p-6 shadow">
         <h2 className="text-xl font-semibold">System Status</h2>

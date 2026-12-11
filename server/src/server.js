@@ -55,8 +55,7 @@ app.use((err, req, res, next) => {
 
   res.status(statusCode >= 400 && statusCode <= 599 ? statusCode : 500).json({
     status: "error",
-    message:
-      statusCode === 400 ? "Invalid request" : "Request could not be completed",
+    message: statusCode === 400 ? "Invalid request" : "Request could not be completed",
   });
 });
 app.listen(PORT, () => {

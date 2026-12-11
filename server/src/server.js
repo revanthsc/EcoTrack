@@ -35,6 +35,30 @@ app.get("/api/health", (req, res) => {
 });
 
 // Start the server
+// Handle unknown API routes
+app.use((req, res) => {
+  res.status(404).json({
+    status: "error",
+    message: "Route not found",
+  });
+});
+
+// Global error handler
+app.use((err, req, res, next) => {
+  if (res.headersSent) {
+    return next(err);
+  }
+
+  console.error(err);
+
+  const statusCode = err.status || err.statusCode || 500;
+
+  res.status(statusCode >= 400 && statusCode <= 599 ? statusCode : 500).json({
+    status: "error",
+    message:
+      statusCode === 400 ? "Invalid request" : "Request could not be completed",
+  });
+});
 app.listen(PORT, () => {
   console.log(`EcoTrack server running on port ${PORT}`);
 });

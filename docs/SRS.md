@@ -3,8 +3,8 @@
 |                        |                                                                                       |
 | ---------------------- | ------------------------------------------------------------------------------------- |
 | **File**               | `docs/SRS.md`                                                                         |
-| **Version**            | **1.0 (baseline)**                                                                    |
-| **Date**               | 10 December 2026                                                                      |
+| **Version**            | **1.1**                                                                               |
+| **Date**               | 14 December 2026                                                                      |
 | **Status**             | Approved baseline for implementation. Changes only through the process in Section 0.4 |
 | **Product**            | EcoTrack, a Smart Environmental Pollution Monitoring and Management System            |
 | **Initial region**     | Chennai, India                                                                        |
@@ -99,6 +99,15 @@ This file is shared between ChatGPT and Claude (and any future assistant). Every
 | IDs                       | Reference tables use integer identity keys. Complaints, users and notifications keep UUIDs. High-volume `measurements` uses a bigint key                                                                   |
 | Engineering               | Added Git commit rules, secret handling rules and a working agreement for AI assistants                                                                                                                    |
 | Roadmap                   | Re-ordered into phases P0 to P8. Smart features without AI (P6) come before AI features (P7)                                                                                                               |
+
+### 0.6 Change log (v1.0 to v1.1)
+
+| Area                  | Change in v1.1                                                                                                                                                       |
+| --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hosting               | Hosting platforms recorded as DEC-28 (resolves DG-2, refines DEC-13). Section 6.3 updated. New Section 6.4 with justification, verified limits, assumptions, risks and requirements NFR-HOST-01 to NFR-HOST-17 |
+| Environment variables | The client API variable is named `VITE_API_URL` in Section 7.7, matching the implementation; the server CORS variable is `CLIENT_URL`                                                                          |
+| Risks and questions   | R-07 updated, R-23 and R-24 added, OQ-01 moved to the new Section 18.3                                                                                              |
+| Roadmap               | DG-2 marked decided. The P0 description points to DEC-28                                                                                                             |
 
 ---
 
@@ -215,6 +224,7 @@ All decisions are binding until changed through Section 0.4.
 | DEC-25 | Roles are stored in a `profiles` table that only the server can change, never in user-editable Supabase metadata                                                               | Carried from v0.1         | Prevents self-promotion to admin                                           |
 | DEC-26 | Images upload through Express (checked, resized, stripped of GPS metadata) into a private Supabase Storage bucket and are served through short-lived signed links              | Carried from v0.1         | Server-side validation and privacy                                         |
 | DEC-27 | The Supabase service-role key is used only by the server, only for Auth admin and Storage operations, never for database queries                                               | New                       | Keeps the most powerful key as narrow as possible                          |
+| DEC-28 | Hosting platforms (resolves DG-2, refines DEC-13): frontend on Vercel Hobby, API on a Render free web service, database, Auth and Storage on the Supabase free plan, code on GitHub, automated checks on GitHub Actions. Hosting does not change the architecture rules of DEC-05, DEC-19, DEC-26 and DEC-27 | Decided | All of them have free plans, work with the existing stack without code changes, and keep running cost at zero. Limits, risks and mitigations are in Sections 6.3 and 6.4 |
 
 ---
 
@@ -342,13 +352,14 @@ None of these replaces anything in Section 6.1. Add each one in the phase where 
 
 ### 6.3 Free-tier hosting plan (DEC-13)
 
-Facts below were taken from the vendors' public pages on 10 December 2026. **[VERIFY]** them again before relying on them, because free plans change.
+Hosting platforms were fixed in DEC-28 (12 December 2026). Facts marked **Verified** were read from the vendors' official pages on that date. Everything marked **[VERIFY]** is an assumption that must be confirmed against current official documentation before it is relied on, because free plans change. Justification, assumptions and requirements are in Section 6.4.
 
-| Component                  | Candidate                                                                           | Free-tier facts that matter                                                                                                                                                       | Mitigation                                                                                                                                                                                                                    |
+| Component                  | Platform or candidate                                                                           | Free-tier facts that matter                                                                                                                                                       | Mitigation                                                                                                                                                                                                                    |
 | -------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database, Auth, Storage    | Supabase free plan                                                                  | 500 MB database, 1 GB file storage, 5 GB egress, 50,000 monthly active users, 2 active projects. Projects pause after 1 week of inactivity. No automatic backups on the free plan | Data-retention rules (NFR-CAP-01). Scheduled `pg_dump` backups to a private location. A weekly activity ping. Accept that the first request after a pause is slow                                                             |
-| API server (Express)       | Render free web service                                                             | Spins down after 15 minutes without traffic, and takes up to about a minute to wake. 750 free instance hours per month. Ephemeral filesystem. May restart at any time             | Show a "waking up the server" state in the UI. Never store files on the server disk. Do not rely on in-process timers (Section 7.6). Do **not** use Render's free Postgres, which expires after 30 days. Use Supabase instead |
-| Frontend                   | A free static host such as Vercel, Netlify, Cloudflare Pages or Render static sites | Free static hosting is offered by several providers                                                                                                                               | Pick one in P0 and record it in the decision register                                                                                                                                                                         |
+| Frontend (React app) | **Vercel Hobby** (DEC-28) | Free for non-commercial personal use only. Vercel may change or end the Hobby plan | Keep the build portable (static `dist/` output, no Vercel-specific features). Re-check eligibility if the project's purpose changes (OQ-13). Section 6.4 |
+| API server (Express) | **Render free web service** (DEC-28) | Spins down after 15 minutes without traffic and takes about a minute to wake. 750 free instance hours per month. Ephemeral filesystem. May restart at any time | Show a "waking up the server" state (FR-REF-06). Never store files on the server disk. Do not rely on in-process timers (Section 7.6). Do **not** use Render's free Postgres, which expires after 30 days. Use Supabase instead |
+| Database, Auth, Storage | **Supabase free plan** (DEC-28) | 500 MB database, 1 GB file storage, 5 GB egress, 50,000 monthly active users, 2 active projects. Projects pause after 1 week of inactivity. No automatic backups | Retention rules (NFR-CAP-01). Manual `pg_dump` backups (NFR-REL-01, NFR-HOST-12). Regular activity check (NFR-HOST-13). Pooler connection (NFR-HOST-09) |
+| Source control and CI | **GitHub and GitHub Actions** (DEC-28) | Standard GitHub-hosted runner minutes are free for public repositories. A private repository gets a monthly allowance instead | Keep workflows short. If the repository ever becomes private, watch the allowance |
 | Scheduled jobs             | GitHub Actions schedules and/or Supabase `pg_cron`                                  | Actions has monthly free minutes that depend on repository visibility. `pg_cron` availability on the free plan must be checked                                                    | Decision in P5 (Section 7.6)                                                                                                                                                                                                  |
 | CAPTCHA                    | Cloudflare Turnstile or similar                                                     | Free CAPTCHA options exist                                                                                                                                                        | Choose in P3                                                                                                                                                                                                                  |
 | Map tiles                  | A tile provider with a free tier                                                    | The public OpenStreetMap tile servers have a usage policy that discourages heavy or commercial use                                                                                | Use a provider free tier or OpenStreetMap for development only, with attribution. Decide in P4                                                                                                                                |
@@ -356,6 +367,117 @@ Facts below were taken from the vendors' public pages on 10 December 2026. **[VE
 | AI provider                | Chosen at DG-1                                                                      | Many providers have free or low-cost tiers with rate limits                                                                                                                       | Quotas, a spending cap and a fallback mode (Section 9.9)                                                                                                                                                                      |
 
 **[RISK]** A free tier can disappear or change. Keep the code portable: standard SQL, migrations in Git, and thin wrappers around Auth and Storage calls.
+
+### 6.4 Hosting decision record (DEC-28)
+
+**[DECISION]** On 12 December 2026 the hosting platforms were fixed. This resolves decision gate DG-2 and turns DEC-13 ("free-tier hosting wherever possible") into named platforms.
+
+| Layer                  | Platform                                  |
+| ---------------------- | ----------------------------------------- |
+| Frontend (React app)   | Vercel Hobby plan                         |
+| API server (Express)   | Render free web service                   |
+| Database               | Supabase PostgreSQL, free plan            |
+| Authentication         | Supabase Auth                             |
+| File storage           | Supabase Storage (private bucket)         |
+| Source control         | GitHub                                    |
+| Continuous integration | GitHub Actions                            |
+
+**Hosting decides where things run, not how they are built.** These architecture rules are unchanged by DEC-28:
+
+| Rule that must not change                                                                                                  | Defined in                   |
+| -------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| All application data goes through the Express API. The browser uses Supabase only for login                                | DEC-05, Sections 7.1 to 7.3  |
+| Express connects to PostgreSQL only as the restricted role `ecotrack_api`. The owner role and the service-role key are never used for application queries | DEC-19, DEC-27, SEC-04, Section 11.5 |
+| Row Level Security is enabled on every table, and `anon` and `authenticated` have no privileges on EcoTrack tables         | DEC-19, Section 11.5         |
+| Authorisation is checked explicitly in Express                                                                             | SEC-03                       |
+| Images go through Express into a private bucket and are served by short-lived signed links                                 | DEC-26, SEC-08               |
+| Secrets are never in Git or in `VITE_` variables                                                                           | SEC-09, Section 7.7          |
+
+**Why these platforms**
+
+| Platform | Justification | Watch out for |
+| --- | --- | --- |
+| Vercel Hobby | Free. Serves the static output of the Vite build, so the React app needs no changes. Supports Node.js 24 for builds. Deploys from GitHub | Hobby is for non-commercial personal use only. Not used for the API, because running Express on Vercel would change the architecture (serverless functions, database connections, file uploads) |
+| Render free web service | Free. Runs the existing Express app as a normal long-running Node.js server, so the `pg` connection pool, upload handling and CORS work as designed with no code changes. Gives the API a public HTTPS address | Sleeps when idle, ephemeral disk, 750 free hours per month |
+| Supabase free plan | Already chosen in DEC-03 and DEC-04. One project provides PostgreSQL, Auth and Storage. Supports custom roles and RLS, and offers an IPv4-compatible pooler | Pauses when inactive, no automatic backups, 500 MB database, 1 GB files |
+| GitHub | Already chosen in DEC-01 and DEC-22 | A public repository exposes everything committed, so SEC-09 matters |
+| GitHub Actions | Already running the frontend and backend checks. Free runner minutes for public repositories | Scheduled workflows can be delayed **[VERIFY]**. Runners are IPv4-only, so they must reach the database through the pooler |
+
+**Verified platform facts** (read from official pages on 12 December 2026)
+
+| Platform | Verified fact | Official page |
+| --- | --- | --- |
+| Vercel | The Hobby plan is restricted to non-commercial personal use | Vercel fair use guidelines, Hobby plan page |
+| Vercel | Vercel may change or end the Hobby plan and may terminate Hobby projects without notice | Vercel Terms of Service |
+| Vercel | The Terms say content on Hobby plans may be used to train AI models. EcoTrack therefore puts only public code and public settings on Vercel | Vercel Terms of Service |
+| Vercel | Node.js 24.x is a supported version and can be set with `engines.node` in `package.json` or in project settings | Vercel supported Node.js versions |
+| Render | A free web service spins down after 15 minutes without inbound traffic and takes about one minute to start again. Browsers see a loading page meanwhile | Render free instances, Render FAQ |
+| Render | Each workspace gets 750 free instance hours per month. One service kept awake around the clock uses nearly all of them, and two would exceed them. When the hours run out, free web services are suspended until the next month | Render free instances, Render cold-start article |
+| Render | The filesystem is ephemeral (lost on restart, redeploy and spin-down), and Render may restart a free service at any time | Render free instances |
+| Render | Free Render Postgres databases expire after 30 days (EcoTrack does not use them) | Render free instances |
+| Render | The default Node.js version for services created from 21 October 2026 is 24.x, and the `NODE_VERSION` variable overrides it | Render Node.js version page |
+| Supabase | Free plan: 500 MB database, 1 GB file storage, 5 GB egress, 50,000 monthly active users, 2 active projects | Supabase pricing |
+| Supabase | Free projects pause after 1 week of inactivity | Supabase pricing |
+| Supabase | Automatic backups and point-in-time recovery are not included in the free plan | Supabase pricing |
+| Supabase | The direct database connection uses IPv6 on the free plan. The shared pooler is IPv4-compatible on every plan, and session mode (port 5432) suits persistent backends | Supabase connection documentation |
+| Supabase | Through the shared pooler, a custom role connects with the user name `[ROLE].[PROJECT-REF]` | Supabase connection strings reference |
+| Supabase | Auth builds email links from the Site URL and checks redirect addresses against the Redirect URLs allow-list. Exact paths are recommended in production, and wildcards are meant for preview URLs | Supabase redirect URLs documentation |
+| Supabase | Vercel and GitHub Actions are listed as IPv4-only services, so they cannot use the direct connection | Supabase network compatibility article |
+| GitHub | Standard GitHub-hosted runners are free for public repositories. Private repositories get a monthly minutes allowance (2,000 on GitHub Free) | GitHub Actions billing documentation |
+
+**Assumptions that need verification [VERIFY]**
+
+| ID | Assumption | How to confirm | By |
+| --- | --- | --- | --- |
+| HA-01 | Vercel builds the monorepo with Root Directory `client`, the Vite preset, build command `npm run build`, output `dist` and Node.js 24 | Create the project and read the first build log | P0 |
+| HA-02 | A Vercel rewrite that sends every path that is not a file to `/index.html` fixes React Router deep links. This is widely reported by users but was not read in Vercel's official documentation | Read the Vercel rewrites documentation, add the configuration, then open `/dashboard` directly and refresh | P0 |
+| HA-03 | Render deploys from the `server` folder with the existing start script, and its health-check path setting accepts `/api/v1/health` | Render documentation and the first deploy | P0 |
+| HA-04 | Render's free instance has little memory and CPU (one third-party source reports 512 MB RAM and 0.1 CPU) | Render documentation, and watch memory during upload tests | P3 |
+| HA-05 | While Render wakes a sleeping service, a browser request fails or returns a non-JSON page instead of waiting | Test after the first deploy and design the retry in FR-REF-06 to match | P0 |
+| HA-06 | Normal API or database use counts as activity that prevents Supabase pausing, and a paused project can be restored from the dashboard | Supabase documentation on pausing and restoring | P2 |
+| HA-07 | The free plan's pooled connection limit requires a small `pg` pool (goal: at most 5 connections) | Supabase documentation and connection monitoring | P2 |
+| HA-08 | Supabase caps a single upload on the free plan (a third-party source reports 50 MB) and may make the database read-only above 500 MB | Supabase documentation | P3 |
+| HA-09 | `pg_dump` saves database content but not the image files in Storage, so images need a separate export | Supabase backup and Storage documentation | P5 |
+| HA-10 | Supabase and Render regions near Chennai exist (for example Mumbai and Singapore), and a Supabase project's region cannot be changed later | Both dashboards, before creating projects | P0 |
+| HA-11 | Changing a `VITE_` variable on Vercel needs a new deployment, because Vite writes the values into the built files | Vite and Vercel environment variable documentation | P0 |
+| HA-12 | Render restarts a service when its environment variables change | Render documentation | P0 |
+| HA-13 | Render can wait for GitHub Actions checks before deploying automatically | Render documentation | P0 |
+| HA-14 | Supabase's built-in Auth emails are rate-limited (see R-13) | Supabase documentation | P1 |
+
+**Limitations, risks and mitigations by topic**
+
+| Topic | Limitation or risk | Mitigation | Requirement |
+| --- | --- | --- | --- |
+| Backend cold starts | The first request after 15 idle minutes can take about a minute. The first page load may look broken | "Waking up" state in the UI. No keep-alive pinger by default, because one always-awake service uses almost all free hours. Warm the service a minute before demos | NFR-HOST-11, FR-REF-06, NFR-PERF-05 |
+| Database backups | No automatic backups on the Supabase free plan | Manual `pg_dump` before each phase tag, weekly from P5. Schema is already recoverable from migrations in Git. Dumps are stored privately and never committed | NFR-HOST-12, NFR-REL-01 |
+| Storage limitations | 1 GB of files and 500 MB of database. Render's disk is ephemeral | Images resized to about 500 KB, never written to Render's disk. Size budget checked monthly | NFR-HOST-10, NFR-HOST-14, NFR-CAP-01 |
+| Project inactivity | Supabase pauses a free project after 1 week without activity | A scheduled check at least every 3 days (goal) from P2 | NFR-HOST-13 |
+| Environment variables | Secrets in the wrong place, or a changed `VITE_` variable that is not yet in the build | Secrets only in Render and GitHub secret settings. Only public values on Vercel. Redeploy after changing a `VITE_` variable | NFR-HOST-08 |
+| CORS | The API rejects the real frontend address, or accepts too many origins | One exact origin per environment, no `*`. No trailing slash. Preview deployments are not allowed to call the production API | NFR-HOST-06 |
+| React Router SPA routing | Opening or refreshing `/dashboard` directly returns a 404 on Vercel | A rewrite rule in `client/` sending all non-file paths to `/index.html`. Tested after the first deploy | NFR-HOST-04 |
+| Free hours and plan terms | Render suspends free services when the 750 hours run out. Vercel Hobby is non-commercial only and can change | Do not keep services awake needlessly. Keep the build portable. Re-check terms if the purpose changes | NFR-HOST-11, NFR-HOST-15, R-23 |
+
+**Hosting requirements**
+
+| ID | Requirement | Tier | Phase |
+| --- | --- | --- | --- |
+| NFR-HOST-01 | Two-factor authentication is enabled on the GitHub, Vercel, Render and Supabase accounts | MVP | P0 |
+| NFR-HOST-02 | Node.js 24 LTS is declared in `package.json` (`engines`) and set on Vercel and Render, so CI and both hosts run the same major version | MVP | P0 |
+| NFR-HOST-03 | The Vercel project uses Root Directory `client`, the Vite build and output `dist` (HA-01) | MVP | P0 |
+| NFR-HOST-04 | `client/` contains a Vercel rewrite rule that sends every path that is not a file to `/index.html`, so React Router routes work on refresh and direct links. It is tested after the first deploy (HA-02) | MVP | P0 |
+| NFR-HOST-05 | The Render service uses Root Directory `server` and the existing start script. Its health-check path is `/api/v1/health`, and that endpoint checks backend availability only, never the database (HA-03) | MVP | P0 |
+| NFR-HOST-06 | The API's allowed-origins setting (Section 7.7) contains exactly the production Vercel origin (scheme and host, no trailing slash, no path), and the local development origin only in development. `*` is never used | MVP | P0 |
+| NFR-HOST-07 | Supabase Auth Site URL is the production frontend address. The Redirect URLs allow-list contains exact production callback paths plus the local development address, with no broad wildcards in production | MVP | P1 |
+| NFR-HOST-08 | Secrets exist only in Render's environment settings and GitHub Actions secrets. Vercel holds only public `VITE_` values. After a `VITE_` variable changes, the frontend is redeployed (HA-11) | MVP | P0 |
+| NFR-HOST-09 | Render connects to PostgreSQL through the Supabase shared pooler in session mode (IPv4-compatible), as the restricted role `ecotrack_api` with user name `ecotrack_api.<project-ref>`. The `pg` pool is small (goal: at most 5 connections). The service-role key is used only as stated in DEC-27 | MVP | P2 |
+| NFR-HOST-10 | Uploads are held in memory, checked, resized and sent to Supabase Storage. Nothing is written to Render's disk. Upload size and count limits stay as in FR-REP-03 (HA-04) | MVP | P3 |
+| NFR-HOST-11 | There is no keep-alive pinger by default. Until the full UI behaviour arrives in P4, the dashboard health check shows a "checking" state and tolerates a wake-up of about one minute | MVP | P0 |
+| NFR-HOST-12 | Manual `pg_dump` backups are taken before each phase tag once the database holds data, and weekly from P5. Dumps are stored privately and never committed. Storage image files need their own export (HA-09). One restore is rehearsed before launch (NFR-REL-01) | MVP | P2 |
+| NFR-HOST-13 | From P2, a scheduled check (for example a GitHub Actions workflow calling a public readiness endpoint through the API) runs at least every 3 days (goal), so Supabase sees activity. It uses no secrets and never connects to the database directly (HA-06) | MVP | P2 |
+| NFR-HOST-14 | Database size and storage size are checked monthly against the budget in NFR-CAP-01 (database 350 MB, files 700 MB) | V1 | P5 |
+| NFR-HOST-15 | The frontend stays portable: a static build with no Vercel-specific features. Only public code and public settings are deployed to Vercel. If the project's purpose becomes commercial (OQ-13), the Hobby plan is re-evaluated | MVP | P0 |
+| NFR-HOST-16 | Deployments come only from `main`, and changes reach `main` through pull requests that pass the GitHub Actions checks. Automatic deploy is configured accordingly (HA-13) | MVP | P0 |
+| NFR-HOST-17 | The Supabase project and the Render service are created in regions as close to each other and to Chennai as are available, before any data exists (HA-10) | MVP | P0 |
 
 ---
 
@@ -492,11 +614,11 @@ Source data may update only hourly, so polling faster than the source is a court
 | `SUPABASE_ANON_KEY`                                                  | client (public by design) | No, but treat as semi-public |
 | `SUPABASE_SERVICE_ROLE_KEY`                                          | server only               | **Yes**                      |
 | `DATABASE_URL` (restricted role `ecotrack_api`, pooler connection)   | server only               | **Yes**                      |
-| `CORS_ALLOWED_ORIGINS`                                               | server                    | No                           |
+| `CLIENT_URL`                                               | server                    | No                           |
 | `JOB_SECRET`                                                         | server and scheduler      | **Yes**                      |
 | `DATA_GOV_IN_API_KEY`, `OPENAQ_API_KEY`                              | server, jobs              | **Yes**                      |
 | `AI_PROVIDER`, `AI_API_KEY`, `AI_MONTHLY_BUDGET`                     | server                    | `AI_API_KEY` is **Yes**      |
-| `VITE_API_BASE_URL`, `VITE_REFRESH_INTERVAL_MS`, `VITE_MAP_TILE_URL` | client                    | No                           |
+| `VITE_API_URL`, `VITE_REFRESH_INTERVAL_MS`, `VITE_MAP_TILE_URL`      | client                    | No                           |
 
 Everything prefixed `VITE_` is bundled into the public website. **Never put a secret in a `VITE_` variable.** Only `.env.example` files (names only, no values) are committed.
 
@@ -1336,7 +1458,7 @@ Cumulative goal: MVP in about **9 to 14 weeks**, full v1.0 in about **19 to 28 w
 | Gate | Decision                              | Needed before |
 | ---- | ------------------------------------- | ------------- |
 | DG-1 | AI provider (criteria in Section 9.9) | P7            |
-| DG-2 | Free-tier hosts for frontend and API  | End of P0     |
+| DG-2 | Free-tier hosts for frontend and API (**decided**, DEC-28) | End of P0     |
 | DG-3 | Scheduler approach (Section 7.6)      | P5            |
 | DG-4 | Map tile and geocoding providers      | P3            |
 
@@ -1347,7 +1469,7 @@ Cumulative goal: MVP in about **9 to 14 weeks**, full v1.0 in about **19 to 28 w
 - Repository, `.gitignore`, README, Node and Git set up, and the first commits (Section 15.3).
 - Client and server scaffolds, a `/health` endpoint, ESLint, Prettier, a CI workflow.
 - Supabase project (free plan). First migration creating the restricted role and grant skeleton (SEC-04). Environment variable handling (SEC-09).
-- An end-to-end slice: React page calls Express, which reads one row through `ecotrack_api`. Deployed once on free tiers. DG-2 decided.
+- An end-to-end slice: React page calls Express, which reads one row through `ecotrack_api`. Deployed once on the platforms chosen in DEC-28 (Section 6.4). DG-2 decided.
 - Data source verification spike and report (Section 14.4). FR-DIS-03.
 - **Done when:** the slice runs locally and online, CI is green, no secrets are in Git, the spike report is committed.
 
@@ -1410,7 +1532,7 @@ Cumulative goal: MVP in about **9 to 14 weeks**, full v1.0 in about **19 to 28 w
 | R-04 | **No real data source works for Chennai**                                                                 | High       | High     | Phase 0 spike, simulated data, CSV import (Section 14)                                              |
 | R-05 | **Simulated data is mistaken for real data**                                                              | Medium     | High     | SIM-01 to SIM-07, badges, exports with source columns                                               |
 | R-06 | **EcoTrack appears to be an official service**                                                            | Medium     | High     | Disclaimers (FR-DIS), no logos, "Demo Authority" labels, neutral names                              |
-| R-07 | **Free-tier limits:** projects pause, servers sleep, no automated database backups                        | High       | Medium   | Section 6.3 mitigations, waking-up UI, weekly backup routine                                        |
+| R-07 | **Free-tier limits:** projects pause, servers sleep, no automated database backups | High       | Medium   | Sections 6.3 and 6.4 (DEC-28), waking-up UI, manual backup routine (NFR-HOST-12), activity check (NFR-HOST-13) |
 | R-08 | **The free database fills up** with simulated readings                                                    | Medium     | Medium   | Retention rules and 15-minute default interval (NFR-CAP-01), size shown in admin                    |
 | R-09 | **AI cost, abuse or wrong output**                                                                        | Medium     | Medium   | Human-in-the-loop, quotas, spending cap, kill switch, schema validation, DG-1                       |
 | R-10 | **EcoAssist gives unsafe health advice**                                                                  | Medium     | High     | Seeded CPCB messages only, data from tools, scope limits, disclaimer, refusal tests                 |
@@ -1426,6 +1548,8 @@ Cumulative goal: MVP in about **9 to 14 weeks**, full v1.0 in about **19 to 28 w
 | R-20 | **Vendor lock-in or free-tier withdrawal**                                                                | Medium     | Medium   | Standard SQL, migrations in Git, thin wrappers around Auth, Storage and AI                          |
 | R-21 | **Data licence or attribution breach**                                                                    | Medium     | Medium   | Checklist in Section 14.3, attribution text stored and displayed                                    |
 | R-22 | **Assistants drift from this SRS** (ChatGPT and Claude giving conflicting advice)                         | Medium     | Medium   | Section 0.2, decision register, change process                                                      |
+| R-23 | **Vercel Hobby terms:** the plan is for non-commercial personal use, can be changed or ended, and projects can be terminated without notice | Low | Medium | Portable static build (NFR-HOST-15). Re-check eligibility if the purpose changes (OQ-13). Only public code and settings on Vercel |
+| R-24 | **First-deployment configuration errors:** wrong CORS origin, missing SPA rewrite, missing `VITE_` variable at build time, wrong Supabase redirect URL | High | Medium | NFR-HOST-04, 06, 07 and 08. A written checklist, and a test of direct links, CORS and login straight after the first deploy |
 
 ---
 
@@ -1454,7 +1578,6 @@ Cumulative goal: MVP in about **9 to 14 weeks**, full v1.0 in about **19 to 28 w
 
 | ID    | Question                                                                                                                                                                               | Needed by  |
 | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- |
-| OQ-01 | Which free hosts for the frontend and the API (DG-2)?                                                                                                                                  | End of P0  |
 | OQ-02 | Which real data sources pass the verification spike? This sets the real-versus-simulated mix                                                                                           | End of P0  |
 | OQ-03 | Which scheduler approach (DG-3)?                                                                                                                                                       | P5         |
 | OQ-04 | Which map tile and geocoding providers (DG-4)?                                                                                                                                         | P3         |
@@ -1469,6 +1592,12 @@ Cumulative goal: MVP in about **9 to 14 weeks**, full v1.0 in about **19 to 28 w
 | OQ-13 | What is the intended audience and purpose of the launch (portfolio, coursework, community pilot)? This affects legal and moderation effort                                             | P5         |
 | OQ-14 | Should Tamil or other languages follow, and when?                                                                                                                                      | After v1.0 |
 | OQ-15 | Is predictive analytics worth doing after 3 months of real data?                                                                                                                       | After v1.0 |
+
+### 18.3 Resolved since v1.0
+
+| ID    | Resolution                                                                                                                      |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------- |
+| OQ-01 | Free hosts for the frontend and the API: Vercel Hobby and a Render free web service (DEC-28, Section 6.4), decided 12 December 2026 |
 
 ---
 
@@ -1567,7 +1696,7 @@ Dissolved oxygen, BOD, total coliform and other surface-water criteria come from
 
 ---
 
-_End of document. Version 1.0, 10 December 2026._
+_End of document. Version 1.1, 14 December 2026._
 
 ## Implementation Decision: API Versioning
 
